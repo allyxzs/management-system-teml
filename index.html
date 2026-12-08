@@ -3,240 +3,218 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Finanças | Sistema de Gerenciamento Financeiro</title>
+    <title>Cofrinho 💰 | Controle Financeiro</title>
+    <meta name="description" content="Cofrinho — controle financeiro pessoal: entradas, saídas, orçamentos por categoria, metas de economia e despesas recorrentes. Tudo no navegador, sem cadastro.">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' };
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        :root {
-            --primary: #6366f1;
-            --primary-dark: #4f46e5;
-            --success: #10b981;
-            --danger: #ef4444;
-            --warning: #f59e0b;
-            --dark: #1f2937;
-            --light: #f9fafb;
-        }
-        
-        body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
-            min-height: 100vh;
-        }
-        
+        body { font-family: 'Inter', sans-serif; }
         .card {
             background-color: #ffffff;
             border-radius: 16px;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
             transition: transform 0.3s ease, box-shadow 0.3s ease;
         }
-        
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        .dark .card { background-color: #1e293b; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35); }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); }
+        .dark .card:hover { box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5); }
+        .btn-primary { background-color: #6366f1; transition: all 0.3s ease; }
+        .btn-primary:hover { background-color: #4f46e5; transform: translateY(-2px); }
+        .btn-success { background-color: #10b981; transition: all 0.3s ease; }
+        .btn-success:hover { background-color: #059669; transform: translateY(-2px); }
+        .btn-danger { background-color: #ef4444; transition: all 0.3s ease; }
+        .btn-danger:hover { background-color: #dc2626; transform: translateY(-2px); }
+        .transaction-entrada { border-left: 4px solid #10b981; }
+        .transaction-saida { border-left: 4px solid #ef4444; }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .progress-bar { height: 8px; border-radius: 4px; background-color: #e5e7eb; overflow: hidden; }
+        .dark .progress-bar { background-color: #334155; }
+        .progress-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+        .piggy { animation: bounce 2.4s ease-in-out infinite; display: inline-block; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        .toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+            background: #111827; color: #fff; padding: 12px 20px; border-radius: 9999px;
+            font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            opacity: 0; pointer-events: none; transition: all 0.3s ease; z-index: 50;
         }
-        
-        .btn-primary {
-            background-color: var(--primary);
-            transition: all 0.3s ease;
-        }
-        
-        .btn-primary:hover {
-            background-color: var(--primary-dark);
-            transform: translateY(-2px);
-        }
-        
-        .btn-success {
-            background-color: var(--success);
-            transition: all 0.3s ease;
-        }
-        
-        .btn-success:hover {
-            background-color: #059669;
-            transform: translateY(-2px);
-        }
-        
-        .btn-danger {
-            background-color: var(--danger);
-            transition: all 0.3s ease;
-        }
-        
-        .btn-danger:hover {
-            background-color: #dc2626;
-            transform: translateY(-2px);
-        }
-        
-        .transaction-entrada {
-            border-left: 4px solid var(--success);
-        }
-        
-        .transaction-saida {
-            border-left: 4px solid var(--danger);
-        }
-        
-        .dashboard-stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 1.5rem;
-        }
-        
-        .fade-in {
-            animation: fadeIn 0.5s ease-in-out;
-        }
-        
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        
-        .progress-bar {
-            height: 8px;
-            border-radius: 4px;
-            background-color: #e5e7eb;
-            overflow: hidden;
-        }
-        
-        .progress-bar-fill {
-            height: 100%;
-            border-radius: 4px;
-            transition: width 0.5s ease;
-        }
-        
-        /* Responsividade aprimorada */
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .dark input, .dark select { background-color: #334155; color: #f1f5f9; border-color: #475569; }
+        .dark input::placeholder { color: #94a3b8; }
+        .chip { cursor: pointer; transition: all 0.2s ease; }
+        .chip.active { background-color: #6366f1 !important; color: #fff !important; border-color: #6366f1 !important; }
         @media (max-width: 768px) {
-            .dashboard-stats {
-                grid-template-columns: 1fr;
-            }
-            
-            .header-content {
-                flex-direction: column;
-                text-align: center;
-                gap: 1rem;
-            }
+            .dashboard-stats { grid-template-columns: 1fr; }
+            .header-content { flex-direction: column; text-align: center; gap: 1rem; }
         }
     </style>
 </head>
-<body class="min-h-screen p-4 md:p-6">
+<body class="min-h-screen p-4 md:p-6 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-900 dark:to-slate-950 text-slate-800 dark:text-slate-100">
 
     <div class="container mx-auto max-w-6xl space-y-8">
-        <!-- Header e Dashboard -->
-        <div class="flex flex-col md:flex-row justify-between items-center gap-6 mb-8">
+        <!-- Header -->
+        <div class="header-content flex flex-col md:flex-row justify-between items-center gap-6 mb-2">
             <div>
-                <h1 class="text-3xl font-bold text-gray-800"><i class="fas fa-wallet text-indigo-600 mr-3"></i>Controle Financeiro</h1>
-                <p class="text-gray-600 mt-2">Gerencie suas finanças de forma simples e eficiente</p>
+                <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight">
+                    <span class="piggy">🐷</span> Cofrinho
+                    <span class="text-indigo-600 dark:text-indigo-400 text-xl align-middle font-bold">2.0</span>
+                </h1>
+                <p class="text-slate-500 dark:text-slate-400 mt-1">Seu dinheiro guardado, seus planos no bolso — sem cadastro, sem nuvem, só seu.</p>
             </div>
-            <div class="bg-white rounded-xl shadow-sm py-2 px-4">
-                <p class="text-sm text-gray-500">Saldo atual</p>
-                <p id="saldo" class="text-3xl font-bold text-indigo-700">R$ 0,00</p>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm py-2 px-4">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Saldo atual</p>
+                    <p id="saldo" class="text-2xl md:text-3xl font-bold text-indigo-700 dark:text-indigo-400">R$ 0,00</p>
+                </div>
+                <button id="btn-tema" title="Alternar tema claro/escuro" class="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-3 text-lg hover:scale-105 transition-transform">🌙</button>
+                <button id="btn-exportar-csv" title="Exportar CSV" class="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-3 hover:scale-105 transition-transform">📥 CSV</button>
+                <button id="btn-exportar-json" title="Backup em JSON" class="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-3 hover:scale-105 transition-transform">💾 Backup</button>
+                <label title="Importar backup JSON" class="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-3 hover:scale-105 transition-transform cursor-pointer">📂
+                    <input type="file" id="input-importar" accept="application/json,.json" class="hidden">
+                </label>
             </div>
         </div>
 
         <!-- Dashboard de Estatísticas -->
-        <div class="dashboard-stats">
+        <div class="dashboard-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="card p-6 flex flex-col items-center justify-center">
-                <div class="rounded-full bg-green-100 p-4 mb-3">
-                    <i class="fas fa-arrow-down text-green-600 text-2xl"></i>
-                </div>
-                <h3 class="text-lg font-semibold text-gray-700">Total de Entradas</h3>
-                <p id="total-entradas" class="text-3xl font-bold text-green-600 mt-2">R$ 0,00</p>
+                <div class="rounded-full bg-green-100 dark:bg-green-900/40 p-4 mb-3"><i class="fas fa-arrow-down text-green-600 text-2xl"></i></div>
+                <h3 class="text-sm font-semibold text-slate-500 dark:text-slate-400">Total de Entradas</h3>
+                <p id="total-entradas" class="text-2xl font-bold text-green-600 mt-1">R$ 0,00</p>
             </div>
-            
             <div class="card p-6 flex flex-col items-center justify-center">
-                <div class="rounded-full bg-red-100 p-4 mb-3">
-                    <i class="fas fa-arrow-up text-red-600 text-2xl"></i>
-                </div>
-                <h3 class="text-lg font-semibold text-gray-700">Total de Saídas</h3>
-                <p id="total-saidas" class="text-3xl font-bold text-red-600 mt-2">R$ 0,00</p>
+                <div class="rounded-full bg-red-100 dark:bg-red-900/40 p-4 mb-3"><i class="fas fa-arrow-up text-red-600 text-2xl"></i></div>
+                <h3 class="text-sm font-semibold text-slate-500 dark:text-slate-400">Total de Saídas</h3>
+                <p id="total-saidas" class="text-2xl font-bold text-red-600 mt-1">R$ 0,00</p>
             </div>
-            
             <div class="card p-6 flex flex-col items-center justify-center">
-                <div class="rounded-full bg-blue-100 p-4 mb-3">
-                    <i class="fas fa-chart-pie text-blue-600 text-2xl"></i>
-                </div>
-                <h3 class="text-lg font-semibold text-gray-700">Balanço Mensal</h3>
-                <p id="balanco-mensal" class="text-3xl font-bold text-blue-600 mt-2">R$ 0,00</p>
+                <div class="rounded-full bg-blue-100 dark:bg-blue-900/40 p-4 mb-3"><i class="fas fa-chart-pie text-blue-600 text-2xl"></i></div>
+                <h3 class="text-sm font-semibold text-slate-500 dark:text-slate-400">Balanço do Mês</h3>
+                <p id="balanco-mensal" class="text-2xl font-bold text-blue-600 mt-1">R$ 0,00</p>
+            </div>
+            <div class="card p-6 flex flex-col items-center justify-center">
+                <div class="rounded-full bg-amber-100 dark:bg-amber-900/40 p-4 mb-3"><i class="fas fa-bullseye text-amber-600 text-2xl"></i></div>
+                <h3 class="text-sm font-semibold text-slate-500 dark:text-slate-400">Metas — guardado</h3>
+                <p id="total-metas" class="text-2xl font-bold text-amber-600 mt-1">R$ 0,00</p>
             </div>
         </div>
 
-        <!-- Gráfico e Formulário -->
+        <!-- Insights -->
+        <div id="insights" class="card p-5 flex flex-col md:flex-row gap-3 md:items-center md:justify-between text-sm"></div>
+
+        <!-- Gráficos e Formulário -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <!-- Gráfico -->
+            <!-- Gráficos -->
             <div class="card p-6">
-                <h2 class="text-xl font-semibold text-gray-800 mb-4"><i class="fas fa-chart-bar text-indigo-600 mr-2"></i>Visão Geral</h2>
-                <div class="h-80">
-                    <canvas id="finance-chart"></canvas>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-semibold"><i class="fas fa-chart-bar text-indigo-600 dark:text-indigo-400 mr-2"></i>Visão Geral</h2>
+                    <div class="flex gap-2">
+                        <button data-chart="bar" class="chip active text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-600">📊 6 meses</button>
+                        <button data-chart="doughnut" class="chip text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-600">🍩 Por categoria</button>
+                    </div>
                 </div>
+                <div class="h-80"><canvas id="finance-chart"></canvas></div>
+                <p id="chart-legenda" class="text-xs text-slate-400 mt-3">Entradas vs. saídas dos últimos 6 meses.</p>
             </div>
 
             <!-- Formulário de Registro -->
             <div class="card p-6">
-                <h2 class="text-xl font-semibold text-gray-800 mb-4"><i class="fas fa-plus-circle text-indigo-600 mr-2"></i>Novo Registro</h2>
+                <h2 class="text-xl font-semibold mb-4"><i class="fas fa-plus-circle text-indigo-600 dark:text-indigo-400 mr-2"></i><span id="form-titulo">Novo Registro</span></h2>
                 <form id="registro-form" class="space-y-4">
                     <div>
-                        <label for="descricao" class="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
-                        <input type="text" id="descricao" placeholder="Ex: Salário, Aluguel, Supermercado" 
-                               class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border" required>
+                        <label for="descricao" class="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-1">Descrição</label>
+                        <input type="text" id="descricao" placeholder="Ex: Salário, Aluguel, Supermercado" class="w-full rounded-lg border border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3" required>
                     </div>
-                    
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label for="valor" class="block text-sm font-medium text-gray-700 mb-1">Valor (R$)</label>
-                            <input type="number" id="valor" placeholder="0,00" step="0.01" min="0.01" 
-                                   class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border" required>
+                            <label for="valor" class="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-1">Valor (R$)</label>
+                            <input type="number" id="valor" placeholder="0,00" step="0.01" min="0.01" class="w-full rounded-lg border border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3" required>
                         </div>
-                        
                         <div>
-                            <label for="categoria" class="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
-                            <select id="categoria" class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border">
-                                <option value="Outros">Outros</option>
-                                <option value="Salário">Salário</option>
-                                <option value="Alimentação">Alimentação</option>
-                                <option value="Transporte">Transporte</option>
-                                <option value="Moradia">Moradia</option>
-                                <option value="Educação">Educação</option>
-                                <option value="Saúde">Saúde</option>
-                                <option value="Lazer">Lazer</option>
+                            <label for="categoria" class="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-1">Categoria</label>
+                            <select id="categoria" class="w-full rounded-lg border border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3">
+                                <option value="Salário">💼 Salário</option>
+                                <option value="Alimentação">🍔 Alimentação</option>
+                                <option value="Transporte">🚌 Transporte</option>
+                                <option value="Moradia">🏠 Moradia</option>
+                                <option value="Educação">📚 Educação</option>
+                                <option value="Saúde">💊 Saúde</option>
+                                <option value="Lazer">🎮 Lazer</option>
+                                <option value="Outros">✨ Outros</option>
                             </select>
                         </div>
                     </div>
-                    
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label for="data" class="block text-sm font-medium text-gray-700 mb-1">Data</label>
-                            <input type="date" id="data" 
-                                   class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border" required>
+                            <label for="data" class="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-1">Data</label>
+                            <input type="date" id="data" class="w-full rounded-lg border border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3" required>
                         </div>
-                        
                         <div>
-                            <label for="tipo" class="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
-                            <select id="tipo" class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border" required>
-                                <option value="entrada">Entrada</option>
-                                <option value="saida">Saída</option>
+                            <label for="tipo" class="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-1">Tipo</label>
+                            <select id="tipo" class="w-full rounded-lg border border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3" required>
+                                <option value="entrada">⬇️ Entrada</option>
+                                <option value="saida">⬆️ Saída</option>
                             </select>
                         </div>
                     </div>
-                    
-                    <button type="submit" class="w-full btn-primary py-3 px-4 rounded-lg text-white font-semibold shadow-md">
-                        <i class="fas fa-plus-circle mr-2"></i>Adicionar Registro
-                    </button>
+                    <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                        <input type="checkbox" id="recorrente" class="w-4 h-4 accent-indigo-600">
+                        🔁 Despesa/entrada fixa — repetir todo mês
+                    </label>
+                    <div class="flex gap-2">
+                        <button type="submit" id="btn-submit" class="flex-1 btn-primary py-3 px-4 rounded-lg text-white font-semibold shadow-md">
+                            <i class="fas fa-plus-circle mr-2"></i>Adicionar Registro
+                        </button>
+                        <button type="button" id="btn-cancelar-edicao" class="hidden py-3 px-4 rounded-lg bg-slate-200 dark:bg-slate-700 font-semibold">Cancelar</button>
+                    </div>
                 </form>
+                <div class="flex flex-wrap gap-2 mt-4">
+                    <button id="btn-gerar-recorrentes" class="text-xs font-semibold px-3 py-2 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 transition-colors">🔁 Gerar recorrentes do mês</button>
+                    <button id="btn-demo" class="text-xs font-semibold px-3 py-2 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 hover:bg-amber-200 transition-colors">✨ Carregar dados de exemplo</button>
+                    <button id="btn-limpar" class="text-xs font-semibold px-3 py-2 rounded-full bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 hover:bg-red-200 transition-colors">🗑️ Limpar tudo</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Orçamentos e Metas -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="card p-6">
+                <h2 class="text-xl font-semibold mb-1"><i class="fas fa-wallet text-indigo-600 dark:text-indigo-400 mr-2"></i>Orçamentos do mês</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Quanto você pode gastar em cada categoria neste mês. Zere o limite para desativar.</p>
+                <div id="orcamentos-lista" class="space-y-4"></div>
+            </div>
+            <div class="card p-6">
+                <h2 class="text-xl font-semibold mb-1"><i class="fas fa-piggy-bank text-amber-500 mr-2"></i>Metas de economia</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Guarde um pouco por vez e veja o cofrinho encher. 🎯</p>
+                <form id="meta-form" class="flex flex-col sm:flex-row gap-2 mb-4">
+                    <input type="text" id="meta-nome" placeholder="Ex: Viagem, Notebook novo..." class="flex-1 rounded-lg border border-slate-300 shadow-sm p-2.5 text-sm" required>
+                    <input type="number" id="meta-alvo" placeholder="Meta R$" step="0.01" min="1" class="w-32 rounded-lg border border-slate-300 shadow-sm p-2.5 text-sm" required>
+                    <button class="btn-primary px-4 py-2.5 rounded-lg text-white text-sm font-semibold">+ Criar meta</button>
+                </form>
+                <div id="metas-lista" class="space-y-4"></div>
+                <p id="metas-vazio" class="text-sm text-slate-400 text-center py-4">Nenhuma meta ainda. Que tal começar com uma pequena? 🌱</p>
             </div>
         </div>
 
         <!-- Filtros e Tabela de Registros -->
         <div class="card p-6">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-                <h2 class="text-xl font-semibold text-gray-800"><i class="fas fa-list-alt text-indigo-600 mr-2"></i>Registros Financeiros</h2>
-                
+                <h2 class="text-xl font-semibold"><i class="fas fa-list-alt text-indigo-600 dark:text-indigo-400 mr-2"></i>Registros Financeiros</h2>
                 <div class="flex flex-wrap gap-2">
-                    <select id="filtro-tipo" class="rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                    <input type="search" id="busca" placeholder="🔎 Buscar descrição..." class="rounded-lg border border-slate-300 shadow-sm p-2 text-sm w-44">
+                    <input type="month" id="filtro-mes" class="rounded-lg border border-slate-300 shadow-sm p-2 text-sm">
+                    <select id="filtro-tipo" class="rounded-lg border border-slate-300 shadow-sm p-2 text-sm">
                         <option value="todos">Todos</option>
                         <option value="entrada">Entradas</option>
                         <option value="saida">Saídas</option>
                     </select>
-                    
-                    <select id="filtro-categoria" class="rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                    <select id="filtro-categoria" class="rounded-lg border border-slate-300 shadow-sm p-2 text-sm">
                         <option value="todos">Todas categorias</option>
                         <option value="Salário">Salário</option>
                         <option value="Alimentação">Alimentação</option>
@@ -247,388 +225,522 @@
                         <option value="Lazer">Lazer</option>
                         <option value="Outros">Outros</option>
                     </select>
-                    
-                    <button id="btn-ordenar" class="bg-gray-100 hover:bg-gray-200 rounded-lg p-2 transition-colors">
-                        <i class="fas fa-sort-amount-down-alt text-gray-700"></i>
+                    <button id="btn-ordenar" title="Inverter ordenação por data" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg p-2 transition-colors">
+                        <i class="fas fa-sort-amount-down-alt text-slate-700 dark:text-slate-200"></i>
                     </button>
+                    <button id="btn-limpar-filtros" title="Limpar filtros" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg p-2 text-sm transition-colors">✖️</button>
                 </div>
             </div>
-            
             <div class="overflow-x-auto rounded-lg shadow">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
+                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
+                    <thead class="bg-slate-50 dark:bg-slate-800">
                         <tr>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descrição</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Categoria</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Descrição</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Categoria</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Data</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Valor</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tipo</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Ações</th>
                         </tr>
                     </thead>
-                    <tbody id="registros-tabela" class="bg-white divide-y divide-gray-200">
-                        <!-- Registros serão adicionados aqui via JavaScript -->
-                    </tbody>
+                    <tbody id="registros-tabela" class="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700"></tbody>
                 </table>
             </div>
-            
-            <div id="sem-registros" class="text-center py-12 text-gray-500">
-                <i class="fas fa-receipt text-4xl mb-3"></i>
-                <p>Nenhum registro encontrado. Adicione sua primeira transação!</p>
+            <div id="sem-registros" class="text-center py-12 text-slate-500 dark:text-slate-400">
+                <div class="text-5xl mb-3">🐷</div>
+                <p class="font-semibold">Seu cofrinho está vazio por aqui.</p>
+                <p class="text-sm">Adicione sua primeira transação ou carregue os dados de exemplo. ✨</p>
             </div>
         </div>
-        
-        <!-- Footer -->
-        <div class="text-center text-gray-500 text-sm py-6">
-            <p>Sistema de Gerenciamento Financeiro &copy; 2023</p>
+
+        <div class="text-center text-slate-500 dark:text-slate-400 text-sm py-6">
+            <p>🐷 Cofrinho 2.0 — feito com carinho, seus dados ficam só no seu navegador.</p>
         </div>
     </div>
 
+    <div id="toast" class="toast" role="status"></div>
+
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // Elementos do DOM
-            const form = document.getElementById('registro-form');
-            const tabela = document.getElementById('registros-tabela');
-            const saldoElement = document.getElementById('saldo');
-            const totalEntradasElement = document.getElementById('total-entradas');
-            const totalSaidasElement = document.getElementById('total-saidas');
-            const balancoMensalElement = document.getElementById('balanco-mensal');
-            const semRegistrosElement = document.getElementById('sem-registros');
-            const filtroTipo = document.getElementById('filtro-tipo');
-            const filtroCategoria = document.getElementById('filtro-categoria');
-            const btnOrdenar = document.getElementById('btn-ordenar');
-            
-            // Variáveis de estado
-            let saldoAtual = 0;
-            let totalEntradas = 0;
-            let totalSaidas = 0;
+            // ---------- Constantes e estado ----------
+            const KEY_REG = 'registrosFinanceiros';
+            const KEY_BUD = 'cofrinho_budgets_v1';
+            const KEY_GOALS = 'cofrinho_goals_v1';
+            const KEY_THEME = 'cofrinho_theme_v1';
+            const CATEGORIAS = ['Salário', 'Alimentação', 'Transporte', 'Moradia', 'Educação', 'Saúde', 'Lazer', 'Outros'];
+            const CAT_EMOJI = { 'Salário': '💼', 'Alimentação': '🍔', 'Transporte': '🚌', 'Moradia': '🏠', 'Educação': '📚', 'Saúde': '💊', 'Lazer': '🎮', 'Outros': '✨' };
+            const CAT_CORES = { 'Salário': '#6366f1', 'Alimentação': '#f59e0b', 'Transporte': '#0ea5e9', 'Moradia': '#8b5cf6', 'Educação': '#10b981', 'Saúde': '#ef4444', 'Lazer': '#ec4899', 'Outros': '#64748b' };
+
             let registros = [];
+            let budgets = {};
+            let metas = [];
             let ordenacaoCrescente = true;
-            let chart; // Para o gráfico
-            
-            // Inicializar a data atual no campo de data
-            document.getElementById('data').valueAsDate = new Date();
-            
-            // Formatação de moeda
-            const formatarMoeda = (valor) => {
-                return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            let editandoId = null;
+            let tipoGrafico = 'bar';
+            let chart = null;
+            let toastTimer = null;
+
+            // ---------- Elementos ----------
+            const $ = (id) => document.getElementById(id);
+            const form = $('registro-form'), tabela = $('registros-tabela');
+            const saldoEl = $('saldo'), totalEntradasEl = $('total-entradas'), totalSaidasEl = $('total-saidas');
+            const balancoEl = $('balanco-mensal'), totalMetasEl = $('total-metas');
+            const semRegistrosEl = $('sem-registros'), filtroTipo = $('filtro-tipo'), filtroCategoria = $('filtro-categoria');
+            const filtroMes = $('filtro-mes'), buscaEl = $('busca'), btnOrdenar = $('btn-ordenar');
+
+            // ---------- Utilidades ----------
+            const formatarMoeda = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            // Corrige o bug de fuso horário: "2025-09-15" virava 14/09 no Brasil (UTC-3)
+            const parseLocal = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+            const fmtData = (s) => parseLocal(s).toLocaleDateString('pt-BR');
+            const mesChave = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            const hoje = () => new Date();
+            const toast = (msg) => {
+                const t = $('toast');
+                t.textContent = msg;
+                t.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
             };
-            
-            // Carregar dados do localStorage
-            const carregarDados = () => {
-                const dados = localStorage.getItem('registrosFinanceiros');
-                if (dados) {
-                    registros = JSON.parse(dados);
-                    atualizarTabela();
-                    calcularTotais();
-                    atualizarGrafico();
-                } else {
-                    semRegistrosElement.style.display = 'block';
-                }
+            const salvar = () => {
+                localStorage.setItem(KEY_REG, JSON.stringify(registros));
+                localStorage.setItem(KEY_BUD, JSON.stringify(budgets));
+                localStorage.setItem(KEY_GOALS, JSON.stringify(metas));
             };
-            
-            // Salvar dados no localStorage
-            const salvarDados = () => {
-                localStorage.setItem('registrosFinanceiros', JSON.stringify(registros));
+            const carregar = () => {
+                try { registros = JSON.parse(localStorage.getItem(KEY_REG) || '[]'); } catch (e) { registros = []; }
+                try { budgets = JSON.parse(localStorage.getItem(KEY_BUD) || '{}'); } catch (e) { budgets = {}; }
+                try { metas = JSON.parse(localStorage.getItem(KEY_GOALS) || '[]'); } catch (e) { metas = []; }
+                registros.forEach(r => { if (!r.id) r.id = Date.now() + Math.random(); });
             };
-            
-            // Calcular totais
+
+            // ---------- Totais e insights ----------
             const calcularTotais = () => {
-                saldoAtual = 0;
-                totalEntradas = 0;
-                totalSaidas = 0;
-                const hoje = new Date();
-                const mesAtual = hoje.getMonth();
-                const anoAtual = hoje.getFullYear();
-                let balancoMensal = 0;
-                
-                registros.forEach(registro => {
-                    if (registro.tipo === 'entrada') {
-                        saldoAtual += registro.valor;
-                        totalEntradas += registro.valor;
-                        
-                        // Calcular balanço mensal
-                        const dataRegistro = new Date(registro.data);
-                        if (dataRegistro.getMonth() === mesAtual && dataRegistro.getFullYear() === anoAtual) {
-                            balancoMensal += registro.valor;
-                        }
-                    } else {
-                        saldoAtual -= registro.valor;
-                        totalSaidas += registro.valor;
-                        
-                        // Calcular balanço mensal
-                        const dataRegistro = new Date(registro.data);
-                        if (dataRegistro.getMonth() === mesAtual && dataRegistro.getFullYear() === anoAtual) {
-                            balancoMensal -= registro.valor;
-                        }
-                    }
+                let saldo = 0, entradas = 0, saidas = 0, balancoMes = 0;
+                const h = hoje(), mk = mesChave(h);
+                registros.forEach(r => {
+                    const v = r.valor;
+                    if (r.tipo === 'entrada') { saldo += v; entradas += v; if (mesChave(parseLocal(r.data)) === mk) balancoMes += v; }
+                    else { saldo -= v; saidas += v; if (mesChave(parseLocal(r.data)) === mk) balancoMes -= v; }
                 });
-                
-                // Atualizar elementos na tela
-                saldoElement.textContent = formatarMoeda(saldoAtual);
-                totalEntradasElement.textContent = formatarMoeda(totalEntradas);
-                totalSaidasElement.textContent = formatarMoeda(totalSaidas);
-                balancoMensalElement.textContent = formatarMoeda(balancoMensal);
-                
-                // Alterar cor do saldo se for negativo
-                if (saldoAtual >= 0) {
-                    saldoElement.classList.remove('text-red-600');
-                    saldoElement.classList.add('text-indigo-700');
-                } else {
-                    saldoElement.classList.remove('text-indigo-700');
-                    saldoElement.classList.add('text-red-600');
-                }
+                saldoEl.textContent = formatarMoeda(saldo);
+                totalEntradasEl.textContent = formatarMoeda(entradas);
+                totalSaidasEl.textContent = formatarMoeda(saidas);
+                balancoEl.textContent = formatarMoeda(balancoMes);
+                totalMetasEl.textContent = formatarMoeda(metas.reduce((s, m) => s + (m.guardado || 0), 0));
+                saldoEl.classList.toggle('text-red-600', saldo < 0);
+                saldoEl.classList.toggle('text-indigo-700', saldo >= 0);
+                saldoEl.classList.toggle('dark:text-indigo-400', saldo >= 0);
+                renderInsights(entradas, saidas);
             };
-            
-            // Atualizar tabela de registros
+
+            const renderInsights = (entradas, saidas) => {
+                const h = hoje(), mk = mesChave(h);
+                const prev = new Date(h.getFullYear(), h.getMonth() - 1, 1);
+                const mkPrev = mesChave(prev);
+                const gastoMes = (chave) => registros.filter(r => r.tipo === 'saida' && mesChave(parseLocal(r.data)) === chave)
+                    .reduce((s, r) => s + r.valor, 0);
+                const gasto = gastoMes(mk), gastoAnt = gastoMes(mkPrev);
+                const porCat = {};
+                registros.filter(r => r.tipo === 'saida' && mesChave(parseLocal(r.data)) === mk)
+                    .forEach(r => { porCat[r.categoria] = (porCat[r.categoria] || 0) + r.valor; });
+                const top = Object.entries(porCat).sort((a, b) => b[1] - a[1])[0];
+                const mediaDiaria = gasto / h.getDate();
+                const variacao = gastoAnt > 0 ? ((gasto - gastoAnt) / gastoAnt * 100) : null;
+                const el = $('insights');
+                el.innerHTML = `
+                    <span>💡 <strong>Maior gasto do mês:</strong> ${top ? `${CAT_EMOJI[top[0]] || ''} ${top[0]} — ${formatarMoeda(top[1])}` : 'nenhum gasto registrado'}</span>
+                    <span>📅 <strong>Média diária:</strong> ${formatarMoeda(mediaDiaria)} / dia</span>
+                    <span>${variacao === null ? '📈 Sem gastos no mês passado para comparar.' : (variacao > 0 ? `🔺 Você gastou <strong>${variacao.toFixed(0)}% a mais</strong> que no mês passado.` : `🔻 Você gastou <strong>${Math.abs(variacao).toFixed(0)}% a menos</strong> que no mês passado. Arrasou!`)}</span>`;
+            };
+
+            // ---------- Tabela ----------
+            const registrosFiltrados = () => {
+                const tipo = filtroTipo.value, cat = filtroCategoria.value;
+                const mes = filtroMes.value, busca = (buscaEl.value || '').toLowerCase();
+                return registros.filter(r => {
+                    if (tipo !== 'todos' && r.tipo !== tipo) return false;
+                    if (cat !== 'todos' && r.categoria !== cat) return false;
+                    if (mes && mesChave(parseLocal(r.data)) !== mes) return false;
+                    if (busca && !r.descricao.toLowerCase().includes(busca)) return false;
+                    return true;
+                }).sort((a, b) => {
+                    const da = parseLocal(a.data), db = parseLocal(b.data);
+                    return ordenacaoCrescente ? db - da : da - db;
+                });
+            };
+
             const atualizarTabela = () => {
-                // Limpar tabela
                 tabela.innerHTML = '';
-                
-                // Obter valores dos filtros
-                const tipoFiltro = filtroTipo.value;
-                const categoriaFiltro = filtroCategoria.value;
-                
-                // Filtrar registros
-                let registrosFiltrados = registros.filter(registro => {
-                    let passaFiltro = true;
-                    
-                    if (tipoFiltro !== 'todos' && registro.tipo !== tipoFiltro) {
-                        passaFiltro = false;
-                    }
-                    
-                    if (categoriaFiltro !== 'todos' && registro.categoria !== categoriaFiltro) {
-                        passaFiltro = false;
-                    }
-                    
-                    return passaFiltro;
+                const lista = registrosFiltrados();
+                semRegistrosEl.style.display = lista.length === 0 ? 'block' : 'none';
+                lista.forEach((r) => {
+                    const tr = document.createElement('tr');
+                    tr.className = `fade-in ${r.tipo === 'entrada' ? 'transaction-entrada' : 'transaction-saida'}`;
+                    tr.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap"><div class="text-sm font-medium text-slate-900 dark:text-slate-100">${r.descricao}${r.recorrente ? ' <span title="Recorrente" class="text-xs">🔁</span>' : ''}</div></td>
+                        <td class="px-6 py-4 whitespace-nowrap"><div class="text-sm text-slate-500 dark:text-slate-400">${CAT_EMOJI[r.categoria] || ''} ${r.categoria}</div></td>
+                        <td class="px-6 py-4 whitespace-nowrap"><div class="text-sm text-slate-500 dark:text-slate-400">${fmtData(r.data)}</div></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium ${r.tipo === 'entrada' ? 'text-green-600' : 'text-red-600'}">${formatarMoeda(r.valor)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap"><span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${r.tipo === 'entrada' ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300' : 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300'}">${r.tipo}</span></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            <button class="text-indigo-500 hover:text-indigo-700 mr-3 edit-btn" data-id="${r.id}" title="Editar"><i class="fas fa-pen"></i></button>
+                            <button class="text-red-500 hover:text-red-700 delete-btn" data-id="${r.id}" title="Excluir"><i class="fas fa-trash"></i></button>
+                        </td>`;
+                    tabela.appendChild(tr);
                 });
-                
-                // Ordenar registros (por data)
-                registrosFiltrados.sort((a, b) => {
-                    const dataA = new Date(a.data);
-                    const dataB = new Date(b.data);
-                    
-                    return ordenacaoCrescente ? dataB - dataA : dataA - dataB;
-                });
-                
-                // Exibir ou ocultar mensagem de sem registros
-                if (registrosFiltrados.length === 0) {
-                    semRegistrosElement.style.display = 'block';
-                } else {
-                    semRegistrosElement.style.display = 'none';
-                    
-                    // Adicionar registros à tabela
-                    registrosFiltrados.forEach((registro, index) => {
-                        const newRow = document.createElement('tr');
-                        newRow.className = `fade-in ${registro.tipo === 'entrada' ? 'transaction-entrada' : 'transaction-saida'}`;
-                        
-                        // Formatar data para exibição
-                        const dataFormatada = new Date(registro.data).toLocaleDateString('pt-BR');
-                        
-                        newRow.innerHTML = `
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">${registro.descricao}</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm text-gray-500">${registro.categoria}</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm text-gray-500">${dataFormatada}</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium ${registro.tipo === 'entrada' ? 'text-green-600' : 'text-red-600'}">
-                                ${formatarMoeda(registro.valor)}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${registro.tipo === 'entrada' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'} capitalize">
-                                    ${registro.tipo}
-                                </span>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                <button class="text-red-500 hover:text-red-700 delete-btn" data-index="${index}">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </td>
-                        `;
-                        tabela.appendChild(newRow);
-                    });
-                    
-                    // Adicionar event listeners aos botões de deletar
-                    document.querySelectorAll('.delete-btn').forEach(btn => {
-                        btn.addEventListener('click', (e) => {
-                            const index = parseInt(e.currentTarget.getAttribute('data-index'));
-                            deletarRegistro(index);
-                        });
-                    });
-                }
+                tabela.querySelectorAll('.delete-btn').forEach(b => b.addEventListener('click', () => deletarRegistro(b.dataset.id)));
+                tabela.querySelectorAll('.edit-btn').forEach(b => b.addEventListener('click', () => iniciarEdicao(b.dataset.id)));
             };
-            
-            // Atualizar gráfico
+
+            // ---------- Gráficos ----------
             const atualizarGrafico = () => {
-                const ctx = document.getElementById('finance-chart').getContext('2d');
-                
-                // Destruir gráfico anterior se existir
-                if (chart) {
-                    chart.destroy();
-                }
-                
-                // Preparar dados para o gráfico
-                const ultimos6Meses = [];
-                const entradasPorMes = [0, 0, 0, 0, 0, 0];
-                const saidasPorMes = [0, 0, 0, 0, 0, 0];
-                
-                // Gerar labels dos últimos 6 meses
-                const hoje = new Date();
-                for (let i = 5; i >= 0; i--) {
-                    const mes = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
-                    ultimos6Meses.push(mes.toLocaleString('pt-BR', { month: 'short' }));
-                }
-                
-                // Calcular totais por mês
-                registros.forEach(registro => {
-                    const dataRegistro = new Date(registro.data);
-                    const diffMeses = (hoje.getFullYear() - dataRegistro.getFullYear()) * 12 + (hoje.getMonth() - dataRegistro.getMonth());
-                    
-                    if (diffMeses < 6 && diffMeses >= 0) {
-                        const index = 5 - diffMeses;
-                        
-                        if (registro.tipo === 'entrada') {
-                            entradasPorMes[index] += registro.valor;
-                        } else {
-                            saidasPorMes[index] += registro.valor;
-                        }
+                const ctx = $('finance-chart').getContext('2d');
+                if (chart) chart.destroy();
+                const isDark = document.documentElement.classList.contains('dark');
+                const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(0,0,0,0.06)';
+                const tickColor = isDark ? '#94a3b8' : '#64748b';
+                if (tipoGrafico === 'bar') {
+                    const labels = [], ent = [0, 0, 0, 0, 0, 0], sai = [0, 0, 0, 0, 0, 0];
+                    const h = hoje();
+                    for (let i = 5; i >= 0; i--) {
+                        const mes = new Date(h.getFullYear(), h.getMonth() - i, 1);
+                        labels.push(mes.toLocaleString('pt-BR', { month: 'short' }));
                     }
-                });
-                
-                // Criar gráfico
-                chart = new Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels: ultimos6Meses,
-                        datasets: [
-                            {
-                                label: 'Entradas',
-                                data: entradasPorMes,
-                                backgroundColor: '#10b981',
-                                borderColor: '#10b981',
-                                borderWidth: 1
-                            },
-                            {
-                                label: 'Saídas',
-                                data: saidasPorMes,
-                                backgroundColor: '#ef4444',
-                                borderColor: '#ef4444',
-                                borderWidth: 1
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                grid: {
-                                    drawBorder: false
-                                }
-                            },
-                            x: {
-                                grid: {
-                                    display: false
-                                }
-                            }
-                        },
-                        plugins: {
-                            legend: {
-                                position: 'top',
-                            }
+                    registros.forEach(r => {
+                        const d = parseLocal(r.data);
+                        const diff = (h.getFullYear() - d.getFullYear()) * 12 + (h.getMonth() - d.getMonth());
+                        if (diff >= 0 && diff < 6) {
+                            const idx = 5 - diff;
+                            if (r.tipo === 'entrada') ent[idx] += r.valor; else sai[idx] += r.valor;
                         }
-                    }
-                });
+                    });
+                    chart = new Chart(ctx, {
+                        type: 'bar',
+                        data: { labels, datasets: [
+                            { label: 'Entradas', data: ent, backgroundColor: '#10b981' },
+                            { label: 'Saídas', data: sai, backgroundColor: '#ef4444' }
+                        ]},
+                        options: { responsive: true, maintainAspectRatio: false,
+                            scales: { y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor } }, x: { grid: { display: false }, ticks: { color: tickColor } } },
+                            plugins: { legend: { position: 'top', labels: { color: tickColor } } } }
+                    });
+                    $('chart-legenda').textContent = 'Entradas vs. saídas dos últimos 6 meses.';
+                } else {
+                    const h = hoje(), mk = mesChave(h);
+                    const porCat = {};
+                    registros.filter(r => r.tipo === 'saida' && mesChave(parseLocal(r.data)) === mk)
+                        .forEach(r => { porCat[r.categoria] = (porCat[r.categoria] || 0) + r.valor; });
+                    const labels = Object.keys(porCat);
+                    chart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: { labels: labels.map(c => `${CAT_EMOJI[c] || ''} ${c}`), datasets: [{ data: labels.map(c => porCat[c]), backgroundColor: labels.map(c => CAT_CORES[c] || '#64748b') }] },
+                        options: { responsive: true, maintainAspectRatio: false,
+                            plugins: { legend: { position: 'right', labels: { color: tickColor } },
+                                tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${formatarMoeda(ctx.parsed)}` } } } }
+                    });
+                    $('chart-legenda').textContent = labels.length === 0 ? 'Sem saídas neste mês para mostrar.' : 'Para onde foi o seu dinheiro neste mês.';
+                }
             };
-            
-            // Adicionar novo registro
-            const adicionarRegistro = (event) => {
-                event.preventDefault();
-                
-                const descricao = document.getElementById('descricao').value;
-                const valor = parseFloat(document.getElementById('valor').value);
-                const tipo = document.getElementById('tipo').value;
-                const categoria = document.getElementById('categoria').value;
-                const data = document.getElementById('data').value;
-                
-                // Validar valor
-                if (isNaN(valor) || valor <= 0) {
-                    alert('Por favor, insira um valor válido maior que zero.');
-                    return;
+
+            // ---------- Orçamentos ----------
+            const renderOrcamentos = () => {
+                const h = hoje(), mk = mesChave(h);
+                const gasto = {};
+                registros.filter(r => r.tipo === 'saida' && mesChave(parseLocal(r.data)) === mk)
+                    .forEach(r => { gasto[r.categoria] = (gasto[r.categoria] || 0) + r.valor; });
+                const lista = $('orcamentos-lista');
+                lista.innerHTML = '';
+                CATEGORIAS.filter(c => c !== 'Salário').forEach(cat => {
+                    const limite = budgets[cat] || 0;
+                    const usado = gasto[cat] || 0;
+                    const pct = limite > 0 ? Math.min(100, usado / limite * 100) : 0;
+                    const cor = limite > 0 && usado >= limite ? '#ef4444' : (pct >= 70 ? '#f59e0b' : '#10b981');
+                    const div = document.createElement('div');
+                    div.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-sm font-medium">${CAT_EMOJI[cat]} ${cat}</span>
+                            <span class="text-xs text-slate-500 dark:text-slate-400">${limite > 0 ? `${formatarMoeda(usado)} de ${formatarMoeda(limite)}` : `${formatarMoeda(usado)} gasto · sem limite`}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="progress-bar flex-1"><div class="progress-bar-fill" style="width:${pct}%;background:${cor}"></div></div>
+                            <input type="number" min="0" step="10" placeholder="Limite R$" value="${limite || ''}" data-cat="${cat}"
+                                class="w-28 rounded-lg border border-slate-300 shadow-sm p-1.5 text-xs" title="Limite mensal em R$">
+                        </div>
+                        ${limite > 0 && usado >= limite ? `<p class="text-xs text-red-500 font-semibold mt-1">⚠️ Orçamento estourado em ${formatarMoeda(usado - limite)}!</p>` : ''}`;
+                    lista.appendChild(div);
+                });
+                lista.querySelectorAll('input[data-cat]').forEach(inp => inp.addEventListener('change', () => {
+                    const v = parseFloat(inp.value);
+                    if (!isNaN(v) && v > 0) budgets[inp.dataset.cat] = v; else delete budgets[inp.dataset.cat];
+                    salvar();
+                    renderOrcamentos();
+                    toast('💰 Orçamento atualizado!');
+                }));
+            };
+
+            // ---------- Metas ----------
+            const renderMetas = () => {
+                const lista = $('metas-lista');
+                lista.innerHTML = '';
+                $('metas-vazio').style.display = metas.length === 0 ? 'block' : 'none';
+                metas.forEach(m => {
+                    const pct = Math.min(100, (m.guardado / m.alvo) * 100);
+                    const batida = m.guardado >= m.alvo;
+                    const div = document.createElement('div');
+                    div.className = 'fade-in';
+                    div.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-sm font-semibold">${batida ? '🎉 ' : '🎯 '}${m.nome}</span>
+                            <span class="text-xs text-slate-500 dark:text-slate-400">${formatarMoeda(m.guardado)} de ${formatarMoeda(m.alvo)} · ${pct.toFixed(0)}%</span>
+                        </div>
+                        <div class="progress-bar mb-2"><div class="progress-bar-fill" style="width:${pct}%;background:${batida ? '#10b981' : '#f59e0b'}"></div></div>
+                        ${batida ? '<p class="text-xs text-green-600 font-bold mb-2">Meta batida! Parabéns! 🥳</p>' : ''}
+                        <div class="flex gap-2">
+                            <input type="number" min="0.01" step="0.01" placeholder="Guardar R$" class="flex-1 rounded-lg border border-slate-300 shadow-sm p-1.5 text-xs" data-dep="${m.id}">
+                            <button class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500 text-white hover:bg-amber-600" data-guardar="${m.id}">Guardar</button>
+                            <button class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300" data-sacar="${m.id}">Sacar</button>
+                            <button class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-900/50 text-red-600" data-del-meta="${m.id}">Excluir</button>
+                        </div>`;
+                    lista.appendChild(div);
+                });
+                lista.querySelectorAll('[data-guardar]').forEach(b => b.addEventListener('click', () => {
+                    const m = metas.find(x => String(x.id) === String(b.dataset.guardar));
+                    const inp = lista.querySelector(`[data-dep="${m.id}"]`);
+                    const v = parseFloat(inp.value);
+                    if (isNaN(v) || v <= 0) { toast('⚠️ Digite um valor válido para guardar.'); return; }
+                    m.guardado = +(m.guardado + v).toFixed(2);
+                    salvar(); renderAll();
+                    toast(m.guardado >= m.alvo ? '🎉 Meta batida! Parabéns!' : `💰 ${formatarMoeda(v)} guardados na meta "${m.nome}"!`);
+                }));
+                lista.querySelectorAll('[data-sacar]').forEach(b => b.addEventListener('click', () => {
+                    const m = metas.find(x => String(x.id) === String(b.dataset.sacar));
+                    const inp = lista.querySelector(`[data-dep="${m.id}"]`);
+                    const v = parseFloat(inp.value);
+                    if (isNaN(v) || v <= 0 || v > m.guardado) { toast('⚠️ Valor inválido para sacar.'); return; }
+                    m.guardado = +(m.guardado - v).toFixed(2);
+                    salvar(); renderAll();
+                    toast(`↩️ ${formatarMoeda(v)} sacados da meta "${m.nome}".`);
+                }));
+                lista.querySelectorAll('[data-del-meta]').forEach(b => b.addEventListener('click', () => {
+                    const m = metas.find(x => String(x.id) === String(b.dataset.delMeta));
+                    if (confirm(`Excluir a meta "${m.nome}"?`)) {
+                        metas = metas.filter(x => String(x.id) !== String(m.id));
+                        salvar(); renderAll();
+                        toast('🗑️ Meta excluída.');
+                    }
+                }));
+            };
+
+            // ---------- CRUD de registros ----------
+            const adicionarRegistro = (e) => {
+                e.preventDefault();
+                const descricao = $('descricao').value.trim();
+                const valor = parseFloat($('valor').value);
+                const tipo = $('tipo').value, categoria = $('categoria').value, data = $('data').value;
+                const recorrente = $('recorrente').checked;
+                if (!descricao || isNaN(valor) || valor <= 0 || !data) { toast('⚠️ Preencha descrição, valor e data válidos.'); return; }
+                if (editandoId) {
+                    const r = registros.find(x => x.id === editandoId);
+                    if (r) Object.assign(r, { descricao, valor, tipo, categoria, data, recorrente });
+                    toast('✏️ Registro atualizado!');
+                    cancelarEdicao();
+                } else {
+                    registros.push({ id: Date.now(), descricao, valor, tipo, categoria, data, recorrente });
+                    toast('✅ Registro adicionado!');
                 }
-                
-                // Criar objeto de registro
-                const novoRegistro = {
-                    id: Date.now(), // ID único baseado no timestamp
-                    descricao,
-                    valor,
-                    tipo,
-                    categoria,
-                    data
+                salvar(); renderAll();
+                form.reset();
+                $('data').valueAsDate = new Date();
+            };
+
+            const deletarRegistro = (id) => {
+                const r = registros.find(x => String(x.id) === String(id));
+                if (!r) return;
+                if (confirm(`Excluir "${r.descricao}" (${formatarMoeda(r.valor)})?`)) {
+                    registros = registros.filter(x => String(x.id) !== String(id));
+                    salvar(); renderAll();
+                    toast('🗑️ Registro excluído.');
+                }
+            };
+
+            const iniciarEdicao = (id) => {
+                const r = registros.find(x => String(x.id) === String(id));
+                if (!r) return;
+                editandoId = r.id;
+                $('descricao').value = r.descricao;
+                $('valor').value = r.valor;
+                $('tipo').value = r.tipo;
+                $('categoria').value = r.categoria;
+                $('data').value = r.data;
+                $('recorrente').checked = !!r.recorrente;
+                $('form-titulo').textContent = 'Editar Registro';
+                $('btn-submit').innerHTML = '<i class="fas fa-save mr-2"></i>Salvar edição';
+                $('btn-cancelar-edicao').classList.remove('hidden');
+                window.scrollTo({ top: form.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' });
+            };
+
+            const cancelarEdicao = () => {
+                editandoId = null;
+                $('form-titulo').textContent = 'Novo Registro';
+                $('btn-submit').innerHTML = '<i class="fas fa-plus-circle mr-2"></i>Adicionar Registro';
+                $('btn-cancelar-edicao').classList.add('hidden');
+            };
+
+            // ---------- Recorrentes ----------
+            const gerarRecorrentes = () => {
+                const h = hoje(), mk = mesChave(h);
+                let criados = 0;
+                registros.filter(r => r.recorrente && !r.origemRecorrente).forEach(orig => {
+                    const jaExiste = registros.some(r => r.origemRecorrente === orig.id && mesChave(parseLocal(r.data)) === mk);
+                    if (jaExiste) return;
+                    const dOrig = parseLocal(orig.data);
+                    const dia = Math.min(dOrig.getDate(), new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate());
+                    const novaData = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+                    registros.push({ id: Date.now() + Math.random(), descricao: orig.descricao, valor: orig.valor, tipo: orig.tipo, categoria: orig.categoria, data: novaData, recorrente: true, origemRecorrente: orig.id });
+                    criados++;
+                });
+                if (criados > 0) { salvar(); renderAll(); toast(`🔁 ${criados} recorrente(s) gerado(s) para este mês!`); }
+                else toast('✅ Nada novo: recorrentes deste mês já estão lançados.');
+            };
+
+            // ---------- Exportar / importar / demo ----------
+            const baixar = (nome, conteudo, tipo) => {
+                const blob = new Blob([conteudo], { type: tipo });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = nome;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            };
+            const exportarCSV = () => {
+                const linhas = ['Descrição;Categoria;Data;Valor;Tipo;Recorrente'];
+                registrosFiltrados().forEach(r => linhas.push([r.descricao, r.categoria, r.data, r.valor.toFixed(2).replace('.', ','), r.tipo, r.recorrente ? 'sim' : 'não'].join(';')));
+                baixar('cofrinho-registros.csv', '﻿' + linhas.join('\n'), 'text/csv;charset=utf-8');
+                toast('📥 CSV exportado!');
+            };
+            const exportarJSON = () => {
+                baixar('cofrinho-backup.json', JSON.stringify({ registros, budgets, metas, versao: '2.0' }, null, 2), 'application/json');
+                toast('💾 Backup exportado!');
+            };
+            const importarJSON = (file) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const dados = JSON.parse(reader.result);
+                        if (!Array.isArray(dados.registros)) throw new Error('formato inválido');
+                        registros = dados.registros;
+                        budgets = dados.budgets || {};
+                        metas = dados.metas || [];
+                        salvar(); renderAll();
+                        toast('📂 Backup importado com sucesso!');
+                    } catch (e) { toast('❌ Arquivo inválido: não foi possível importar.'); }
                 };
-                
-                // Adicionar ao array de registros
-                registros.push(novoRegistro);
-                
-                // Atualizar a interface
+                reader.readAsText(file);
+            };
+            const carregarDemo = () => {
+                if (registros.length > 0 && !confirm('Já existem registros. Carregar os dados de exemplo vai substituí-los. Continuar?')) return;
+                const h = hoje();
+                const iso = (offMes, dia) => {
+                    const d = new Date(h.getFullYear(), h.getMonth() - offMes, dia);
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                };
+                registros = [
+                    { id: 1, descricao: 'Salário mensal', valor: 3500, tipo: 'entrada', categoria: 'Salário', data: iso(0, 5) },
+                    { id: 2, descricao: 'Freela de design', valor: 600, tipo: 'entrada', categoria: 'Salário', data: iso(0, 12) },
+                    { id: 3, descricao: 'Aluguel', valor: 1200, tipo: 'saida', categoria: 'Moradia', data: iso(0, 10), recorrente: true },
+                    { id: 4, descricao: 'Supermercado', valor: 480.50, tipo: 'saida', categoria: 'Alimentação', data: iso(0, 8) },
+                    { id: 5, descricao: 'Supermercado', valor: 390.90, tipo: 'saida', categoria: 'Alimentação', data: iso(1, 9) },
+                    { id: 6, descricao: 'Conta de luz', valor: 145.30, tipo: 'saida', categoria: 'Moradia', data: iso(0, 15), recorrente: true },
+                    { id: 7, descricao: 'Internet', valor: 99.90, tipo: 'saida', categoria: 'Moradia', data: iso(0, 3), recorrente: true },
+                    { id: 8, descricao: 'Ônibus / metrô', valor: 220, tipo: 'saida', categoria: 'Transporte', data: iso(0, 2) },
+                    { id: 9, descricao: 'Curso de inglês', valor: 250, tipo: 'saida', categoria: 'Educação', data: iso(0, 7), recorrente: true },
+                    { id: 10, descricao: 'Farmácia', valor: 86.40, tipo: 'saida', categoria: 'Saúde', data: iso(0, 18) },
+                    { id: 11, descricao: 'Cinema com amigos', valor: 75, tipo: 'saida', categoria: 'Lazer', data: iso(0, 20) },
+                    { id: 12, descricao: 'Salário mensal', valor: 3500, tipo: 'entrada', categoria: 'Salário', data: iso(1, 5) },
+                    { id: 13, descricao: 'Aluguel', valor: 1200, tipo: 'saida', categoria: 'Moradia', data: iso(1, 10) },
+                    { id: 14, descricao: 'Salário mensal', valor: 3400, tipo: 'entrada', categoria: 'Salário', data: iso(2, 5) },
+                ];
+                budgets = { 'Alimentação': 800, 'Lazer': 200, 'Transporte': 300, 'Moradia': 1500 };
+                metas = [
+                    { id: 'm1', nome: 'Viagem de férias', alvo: 3000, guardado: 1250 },
+                    { id: 'm2', nome: 'Notebook novo', alvo: 4500, guardado: 900 }
+                ];
+                salvar(); renderAll();
+                toast('✨ Dados de exemplo carregados!');
+            };
+
+            // ---------- Tema ----------
+            const aplicarTema = (tema) => {
+                document.documentElement.classList.toggle('dark', tema === 'dark');
+                $('btn-tema').textContent = tema === 'dark' ? '☀️' : '🌙';
+                localStorage.setItem(KEY_THEME, tema);
+                atualizarGrafico();
+            };
+
+            // ---------- Render geral ----------
+            const renderAll = () => {
                 calcularTotais();
                 atualizarTabela();
                 atualizarGrafico();
-                salvarDados();
-                
-                // Resetar o formulário
-                form.reset();
-                document.getElementById('data').valueAsDate = new Date();
-                
-                // Mostrar feedback visual
-                const btnSubmit = form.querySelector('button[type="submit"]');
-                const originalText = btnSubmit.innerHTML;
-                btnSubmit.innerHTML = '<i class="fas fa-check mr-2"></i>Registro Adicionado!';
-                btnSubmit.classList.add('btn-success');
-                
-                setTimeout(() => {
-                    btnSubmit.innerHTML = originalText;
-                    btnSubmit.classList.remove('btn-success');
-                    btnSubmit.classList.add('btn-primary');
-                }, 2000);
+                renderOrcamentos();
+                renderMetas();
             };
-            
-            // Deletar registro
-            const deletarRegistro = (index) => {
-                if (confirm('Tem certeza que deseja excluir este registro?')) {
-                    registros.splice(index, 1);
-                    calcularTotais();
-                    atualizarTabela();
-                    atualizarGrafico();
-                    salvarDados();
-                }
-            };
-            
-            // Inicializar aplicação
+
+            // ---------- Init ----------
             const init = () => {
-                carregarDados();
-                
-                // Event Listeners
+                carregar();
+                $('data').valueAsDate = new Date();
+                const temaSalvo = localStorage.getItem(KEY_THEME) || 'light';
+                document.documentElement.classList.toggle('dark', temaSalvo === 'dark');
+                $('btn-tema').textContent = temaSalvo === 'dark' ? '☀️' : '🌙';
+                renderAll();
                 form.addEventListener('submit', adicionarRegistro);
+                $('btn-cancelar-edicao').addEventListener('click', () => { cancelarEdicao(); form.reset(); $('data').valueAsDate = new Date(); });
                 filtroTipo.addEventListener('change', atualizarTabela);
                 filtroCategoria.addEventListener('change', atualizarTabela);
-                
-                btnOrdenar.addEventListener('click', () => {
-                    ordenacaoCrescente = !ordenacaoCrescente;
-                    btnOrdenar.innerHTML = ordenacaoCrescente ? 
-                        '<i class="fas fa-sort-amount-down-alt text-gray-700"></i>' : 
-                        '<i class="fas fa-sort-amount-up-alt text-gray-700"></i>';
+                filtroMes.addEventListener('change', atualizarTabela);
+                buscaEl.addEventListener('input', atualizarTabela);
+                $('btn-limpar-filtros').addEventListener('click', () => {
+                    filtroTipo.value = 'todos'; filtroCategoria.value = 'todos'; filtroMes.value = ''; buscaEl.value = '';
                     atualizarTabela();
                 });
+                btnOrdenar.addEventListener('click', () => {
+                    ordenacaoCrescente = !ordenacaoCrescente;
+                    btnOrdenar.innerHTML = ordenacaoCrescente
+                        ? '<i class="fas fa-sort-amount-down-alt text-slate-700 dark:text-slate-200"></i>'
+                        : '<i class="fas fa-sort-amount-up-alt text-slate-700 dark:text-slate-200"></i>';
+                    atualizarTabela();
+                });
+                document.querySelectorAll('[data-chart]').forEach(b => b.addEventListener('click', () => {
+                    tipoGrafico = b.dataset.chart;
+                    document.querySelectorAll('[data-chart]').forEach(x => x.classList.toggle('active', x === b));
+                    atualizarGrafico();
+                }));
+                $('btn-tema').addEventListener('click', () => aplicarTema(document.documentElement.classList.contains('dark') ? 'light' : 'dark'));
+                $('btn-exportar-csv').addEventListener('click', exportarCSV);
+                $('btn-exportar-json').addEventListener('click', exportarJSON);
+                $('input-importar').addEventListener('change', (e) => { if (e.target.files[0]) importarJSON(e.target.files[0]); e.target.value = ''; });
+                $('btn-gerar-recorrentes').addEventListener('click', gerarRecorrentes);
+                $('btn-demo').addEventListener('click', carregarDemo);
+                $('btn-limpar').addEventListener('click', () => {
+                    if (confirm('Apagar TODOS os registros, orçamentos e metas? Isso não tem volta!')) {
+                        registros = []; budgets = {}; metas = [];
+                        salvar(); renderAll();
+                        toast('🗑️ Tudo limpo. Cofrinho zerado!');
+                    }
+                });
+                $('meta-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const nome = $('meta-nome').value.trim();
+                    const alvo = parseFloat($('meta-alvo').value);
+                    if (!nome || isNaN(alvo) || alvo <= 0) { toast('⚠️ Dê um nome e um valor para a meta.'); return; }
+                    metas.push({ id: Date.now(), nome, alvo, guardado: 0 });
+                    salvar(); renderAll();
+                    $('meta-nome').value = ''; $('meta-alvo').value = '';
+                    toast(`🎯 Meta "${nome}" criada!`);
+                });
             };
-            
-            // Iniciar a aplicação
             init();
         });
     </script>
